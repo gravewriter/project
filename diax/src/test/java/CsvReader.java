@@ -1,0 +1,129 @@
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Scanner;
+
+public class CsvReader {
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    public static List<Flat> readFlats(File file, List<String> errors) throws FileNotFoundException {
+        List<Flat> flats = new ArrayList<>();
+        int lineNum = 0;
+
+        try (Scanner scanner = new Scanner(file, "UTF-8")) {
+            while (scanner.hasNextLine()) {
+                lineNum++;
+                String line = scanner.nextLine().trim();
+
+                if (line.isEmpty() || line.startsWith("#")) {
+                    continue;
+                }
+
+                String[] parts = line.split(";", -1);
+                if (parts.length != 7) {
+                    errors.add("flats.csv:" + lineNum + ": 7 fields required");
+                    continue;
+                }
+
+                try {
+                    String code = parts[0].trim();
+                    int floor = Integer.parseInt(parts[1].trim());
+                    String owner = parts[2].trim();
+                    String tenant = parts[3].trim();
+                    int general = Integer.parseInt(parts[4].trim());
+                    int elevator = Integer.parseInt(parts[5].trim());
+                    int heating = Integer.parseInt(parts[6].trim());
+
+                    flats.add(new Flat(code, floor, owner, tenant, general, elevator, heating));
+                } catch (Exception e) {
+                    errors.add("flats.csv:" + lineNum + ": data structure error");
+                }
+            }
+        }
+        return flats;
+    }
+
+    public static List<Expense> readExpenses(File file, String relativeName, List<String> errors) throws FileNotFoundException {
+        List<Expense> expenses = new ArrayList<>();
+        int lineNum = 0;
+
+        try (Scanner scanner = new Scanner(file, "UTF-8")) {
+            while (scanner.hasNextLine()) {
+                lineNum++;
+                String line = scanner.nextLine().trim();
+
+                if (line.isEmpty() || line.startsWith("#")) {
+                    continue;
+                }
+
+                String[] parts = line.split(";", -1);
+                if (parts.length != 5) {
+                    errors.add(relativeName + ":" + lineNum + ": αναμένονται 5 πεδία");
+                    continue;
+                }
+
+                try {
+                    LocalDate date = LocalDate.parse(parts[0].trim(), DATE_FMT);
+                    String description = parts[1].trim();
+                    long amountCents = MoneyUtils.parseToCents(parts[2].trim());
+                    AllocationStrategy strategy = AllocationStrategyFactory.fromString(parts[3].trim());
+
+                    String rawPayer = parts[4].trim();
+                    Payer payer;
+                    if (rawPayer.equals("ΕΝΟΙΚΟΣ")) {
+                        payer = Payer.TENANT;
+                    } else if (rawPayer.equals("ΙΔΙΟΚΤΗΤΗΣ")) {
+                        payer = Payer.OWNER;
+                    } else {
+                        errors.add(relativeName + ":" + lineNum + ": άγνωστος υπόχρεος " + rawPayer);
+                        continue;
+                    }
+
+                    expenses.add(new Expense(date, description, amountCents, payer, strategy));
+                } catch (IllegalArgumentException e) {
+                    // Πιάνει τα μηνύματα λάθους από MoneyUtils και AllocationStrategyFactory
+                    errors.add(relativeName + ":" + lineNum + ": " + e.getMessage());
+                } catch (Exception e) {
+                    errors.add(relativeName + ":" + lineNum + ": σφάλμα μορφής δεδομένων");
+                }
+            }
+        }
+        return expenses;
+    }
+
+    public static List<Payment> readPayments(File file, List<String> errors) throws FileNotFoundException {
+        List<Payment> payments = new ArrayList<>();
+        int lineNum = 0;
+
+        try (Scanner scanner = new Scanner(file, "UTF-8")) {
+            while (scanner.hasNextLine()) {
+                lineNum++;
+                String line = scanner.nextLine().trim();
+
+                if (line.isEmpty() || line.startsWith("#")) {
+                    continue;
+                }
+
+                String[] parts = line.split(";", -1);
+                if (parts.length != 3) {
+                    errors.add("payments.CSV:" + lineNum + ": 3 fields required");
+                    continue;
+                }
+
+                try {
+                    LocalDate date = LocalDate.parse(parts[0].trim(), DATE_FMT);
+                    String flatCode = parts[1].trim();
+                    long amountCents = MoneyUtils.parseToCents(parts[2].trim());
+
+                    payments.add(new Payment(date, flatCode, amountCents));
+                } catch (Exception e) {
+                    errors.add("payments.CSV:" + lineNum + ": data structure error");
+                }
+            }
+        }
+        return payments;
+    }
+}

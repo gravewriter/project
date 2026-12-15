@@ -2,16 +2,16 @@ public class Flat {
     private String id;
     private  int floor;
     private String owner;
-    private String tenant;
-    private long generalShare;
-    private long elevatorShare;
-    private long heatingShare;
+    private String tenant; // could be null, if owner == tenant
+    private int generalShare;
+    private int elevatorShare;
+    private int heatingShare;
 
-    public Flat(String id, int floor, String owner, String tenant, long generalShare, long elevatorShare, long heatingShare) {
+    public Flat(String id, int floor, String owner, String tenant, int generalShare, int elevatorShare, int heatingShare) {
         this.id = id;
         this.floor = floor;
         this.owner = owner;
-        this.tenant = tenant;
+        this.tenant = (tenant == null || tenant.isBlank()) ? null : tenant; // in case there is no tenant
         this.generalShare = generalShare;
         this.elevatorShare = elevatorShare;
         this.heatingShare = heatingShare;
@@ -33,15 +33,15 @@ public class Flat {
         return tenant;
     }
 
-    public long getGeneralShare() {
+    public int getGeneralShare() {
         return generalShare;
     }
 
-    public long getElevatorShare() {
+    public int getElevatorShare() {
         return elevatorShare;
     }
 
-    public long getHeatingShare() {
+    public int getHeatingShare() {
         return heatingShare;
     }
 }
