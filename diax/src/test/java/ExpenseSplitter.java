@@ -2,14 +2,14 @@ import java.util.List;
 
 public class ExpenseSplitter {
 
-    // Μοιράζει ένα έξοδο στα διαμερίσματα (με τη σειρά του flats.csv) και επιστρέφει τα μερίδια σε λεπτά
+    // Κλαση που μοιραζει τα εξοδα αναμεσα στα διαμερισματα
     public static long[] allocateExpense(Expense expense, List<Flat> flats) {
         int n = flats.size();
         long[] shares = new long[n];
         int[] weights = new int[n];
         long totalWeight = 0;
 
-        // 1. Υπολογισμός βαρών μέσω του Strategy (πολυμορφικά)
+        // Υπολογισμος του βαρους, αναλογα το κλειδι (ΙΣΟΠΟΣΑ, ΔΙΑΜΕΡΙΣΜΑ, κλπ κλπ)
         AllocationStrategy strategy = expense.getAllocationStrategy();
         for ( int i  = 0; i < n; i++) {
             weights[i] = strategy.getWeight(flats.get(i));
@@ -24,7 +24,7 @@ public class ExpenseSplitter {
         boolean negative = amount < 0;
         long absAmount = Math.abs(amount);
 
-        // 2. Ακέραια μερίδια (προς τα κάτω) και υπόλοιπα διαίρεσης
+        // Μαζευω τα λεπτα που περισευουν σε καθε flat
         long[] remainders = new long[n];
         long allocatedSum = 0;
 
@@ -40,14 +40,14 @@ public class ExpenseSplitter {
             }
         }
 
-        // 3. Μοίρασμα των λεπτών που περισσεύουν ένα-ένα στα μεγαλύτερα υπόλοιπα
+        // Μοίρασμα των λεπτών που περισσεύουν ένα-ένα στα μεγαλύτερα υπόλοιπα
         long leftover = absAmount - allocatedSum;
         for (long step = 0; step < leftover; step++) {
             int bestIndex = -1;
             long maxRemainder = -1;
 
             for (int i = 0; i < n; i++) {
-                // Αυστηρά '>' ώστε σε ισοπαλία να προηγείται το πρώτο στο flats.csv
+
                 if (remainders[i] > maxRemainder) {
                     maxRemainder = remainders[i];
                     bestIndex = i;
@@ -60,7 +60,6 @@ public class ExpenseSplitter {
             }
         }
 
-        // 4. Επαναφορά προσήμου αν το έξοδο ήταν αρνητικό (π.χ. επιστροφή)
         if (negative) {
             for (int i = 0; i < n; i++) {
                 if (shares[i] != 0) {

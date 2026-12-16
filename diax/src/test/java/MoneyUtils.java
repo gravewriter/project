@@ -1,15 +1,15 @@
 public final class MoneyUtils {
-
+    // Κλαση που μετατρεπει τα ευρω σε λεπτα, αφου δεχτει το ποσο τον ευρω σε τυπο string απο το αρχειο .csv
     public static long parseToCents(String raw) {
         if (raw == null) {
-            throw new IllegalArgumentException("Null amount");
+            throw new IllegalArgumentException("Null amount"); // πειρπωση που δεν υπαρχει καποιο ποσο στο αρχειο
         }
 
-        String s = raw.trim();
+        String s = raw.trim(); // το τριμμαρουμε για να μην υπαρχουν κενα
         boolean negative = false;
         if (s.startsWith("-")) {
             negative = true;
-            s = s.substring(1);
+            s = s.substring(1); // περιπτωση που το ποσο ειναι αρνητικο
         }
 
         int commaIndex = s.indexOf(',');
@@ -23,7 +23,7 @@ public final class MoneyUtils {
         if (centsPart.length() != 2 || !isAllDigits(eurosPart) || !isAllDigits(centsPart)) {
             throw new IllegalArgumentException("Illegal amount representation: " + raw);
         }
-
+        // Πραξεις για να γινουν τα ευρο, λεπτα
         long euros = Long.parseLong(eurosPart);
         long cents = Long.parseLong(centsPart);
         long totalCents = euros * 100L + cents;

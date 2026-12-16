@@ -2,7 +2,7 @@ public class Flat {
     private String id;
     private  int floor;
     private String owner;
-    private String tenant; // could be null, if owner == tenant
+    private String tenant; // μπορει να ειναι null αν δεν υπαρχει tenant
     private int generalShare;
     private int elevatorShare;
     private int heatingShare;
@@ -11,7 +11,7 @@ public class Flat {
         this.id = id;
         this.floor = floor;
         this.owner = owner;
-        this.tenant = (tenant == null || tenant.isBlank()) ? null : tenant; // in case there is no tenant
+        this.tenant = (tenant == null || tenant.isBlank()) ? null : tenant; // περιπτωση που δεν υπαρχει tenant
         this.generalShare = generalShare;
         this.elevatorShare = elevatorShare;
         this.heatingShare = heatingShare;

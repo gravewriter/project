@@ -3,9 +3,10 @@ import java.time.LocalDate;
 public class Expense {
     private LocalDate date;
     private String description;
-    private long paymentAmountInCents;
+    private long paymentAmountInCents; // Ποσα σε λεπτα, ωστε να μην μπλεκουμε με το κομμα
     private Payer payer;
-    private AllocationStrategy allocationStrategy;
+    private AllocationStrategy allocationStrategy; //στρατιγικη για να μοιραζεται διαφορετικα το βαρος σε καθε flat αναλογα την επιλογη ( ΔΙΑΜΕΡΙΣΜΑ, ΙΣΟΠΟΣΑ κλπ κλπ)
+
 
 
     public Expense(LocalDate date, String description, long paymentAmountInCents, Payer payer, AllocationStrategy allocationStrategy) {

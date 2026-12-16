@@ -1,6 +1,7 @@
 import java.util.HashMap;
 import java.util.Map;
 
+// Factory
 public class AllocationStrategyFactory {
     private static final Map<String, AllocationStrategy> FIXED_STRATEGIES = new HashMap<>();
 

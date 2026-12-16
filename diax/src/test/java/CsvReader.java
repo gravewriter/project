@@ -6,11 +6,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
+// Κλαση που ασχολειται αποκλειστικα με το διαβασμα των αρχειων
 public class CsvReader {
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     public static List<Flat> readFlats(File file, List<String> errors) throws FileNotFoundException {
-        List<Flat> flats = new ArrayList<>();
+        List<Flat> flats = new ArrayList<>(); // Φτιαχνουμε μια λιστα απο τα flats που θα διαβασουμε στο αρχειο flats.csv
         int lineNum = 0;
 
         try (Scanner scanner = new Scanner(file, "UTF-8")) {
@@ -18,7 +19,7 @@ public class CsvReader {
                 lineNum++;
                 String line = scanner.nextLine().trim();
 
-                if (line.isEmpty() || line.startsWith("#")) {
+                if (line.isEmpty() || line.startsWith("#")) { // Περιπτωση που υπαρχει σχολιο
                     continue;
                 }
 
@@ -47,7 +48,7 @@ public class CsvReader {
     }
 
     public static List<Expense> readExpenses(File file, String relativeName, List<String> errors) throws FileNotFoundException {
-        List<Expense> expenses = new ArrayList<>();
+        List<Expense> expenses = new ArrayList<>(); //Φτειαχνουμε μια λιστα απο ολα τα εξοδα που θα διαβασουμε στο αρχειο expenses.csv
         int lineNum = 0;
 
         try (Scanner scanner = new Scanner(file, "UTF-8")) {
@@ -95,7 +96,7 @@ public class CsvReader {
     }
 
     public static List<Payment> readPayments(File file, List<String> errors) throws FileNotFoundException {
-        List<Payment> payments = new ArrayList<>();
+        List<Payment> payments = new ArrayList<>();  // φτιαχνουμε μια λιστα με ολες τις πληρωμες που θα διαβασουμε απο το αρχειο payments.csv
         int lineNum = 0;
 
         try (Scanner scanner = new Scanner(file, "UTF-8")) {
@@ -115,10 +116,10 @@ public class CsvReader {
 
                 try {
                     LocalDate date = LocalDate.parse(parts[0].trim(), DATE_FMT);
-                    String flatCode = parts[1].trim();
+                    String flatId = parts[1].trim();
                     long amountCents = MoneyUtils.parseToCents(parts[2].trim());
 
-                    payments.add(new Payment(date, flatCode, amountCents));
+                    payments.add(new Payment(date, flatId, amountCents));
                 } catch (Exception e) {
                     errors.add("payments.CSV:" + lineNum + ": data structure error");
                 }
