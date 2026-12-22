@@ -8,9 +8,11 @@ public class Main {
 
         File flatsFile = new File("dataTest/flats.csv");
         File expensesFile = new File("dataTest/expenses/2026-11.csv");
+        File paymentsFile = new File("dataTest/payments.csv");
 
         List<Flat> flats = CsvReader.readFlats(flatsFile, errors);
         List<Expense> expenses = CsvReader.readExpenses(expensesFile, "expenses/2026-11.csv", errors);
+        List<Payment> payments = CsvReader.readPayments(paymentsFile,"payments.csv", errors);
 
         if (!errors.isEmpty()) {
             for (String err : errors) {

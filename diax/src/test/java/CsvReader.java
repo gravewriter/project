@@ -1,8 +1,10 @@
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.lang.reflect.Array;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
 
@@ -94,8 +96,29 @@ public class CsvReader {
         }
         return expenses;
     }
+//Νεα μεθοδο για αναγνωση ολων των αρχειων ταξινομημενα απο τα εξοδα/
+    public static List<Expense> readAllExpenses(File expensesDir, String relativeName, List<String> errors){
+        List<Expense> allExpenses= new ArrayList<>();
+        File[] files=expensesDir.listFiles();
+        if(files==null){
+            errors.add(relativeName + ": Σφαλμα, αδυναμια αναγνωσης αρχειου." );
+            return  allExpenses;
+        }
+        Arrays.sort(files);
+        for(File file : files) {
+            if (file.isFile() && file.getName().endsWith(".csv")) {
+                String relPath = relativeName + "/" + file.getName();
+                try {
+                    allExpenses.addAll(readExpenses(file, relPath, errors));
+                } catch (FileNotFoundException e) {
+                    errors.add(relPath + ": το αρχείο δεν βρεθηκε.");
+                }
+            }
+        }
+        return allExpenses;
+    }
 
-    public static List<Payment> readPayments(File file, List<String> errors) throws FileNotFoundException {
+    public static List<Payment> readPayments(File file, String relativeName, List<String> errors) throws FileNotFoundException {
         List<Payment> payments = new ArrayList<>();  // φτιαχνουμε μια λιστα με ολες τις πληρωμες που θα διαβασουμε απο το αρχειο payments.csv
         int lineNum = 0;
 
@@ -110,7 +133,7 @@ public class CsvReader {
 
                 String[] parts = line.split(";", -1);
                 if (parts.length != 3) {
-                    errors.add("payments.CSV:" + lineNum + ": 3 fields required");
+                    errors.add(relativeName + ":" + lineNum + ": 3 fields required");
                     continue;
                 }
 
@@ -118,10 +141,14 @@ public class CsvReader {
                     LocalDate date = LocalDate.parse(parts[0].trim(), DATE_FMT);
                     String flatId = parts[1].trim();
                     long amountCents = MoneyUtils.parseToCents(parts[2].trim());
+                    if(amountCents<=0){
+                        errors.add(relativeName + ":" + lineNum + ": το ποσό πληρωμής πρέπει να είναι θετικό");
+                        continue;
+                    }
 
                     payments.add(new Payment(date, flatId, amountCents));
                 } catch (Exception e) {
-                    errors.add("payments.CSV:" + lineNum + ": data structure error");
+                    errors.add(relativeName + ":" + lineNum + ": data structure error");
                 }
             }
         }
