@@ -1,29 +1,29 @@
 public final class MoneyUtils {
-    // Κλαση που μετατρεπει τα ευρω σε λεπτα, αφου δεχτει το ποσο τον ευρω σε τυπο string απο το αρχειο .csv
     public static long parseToCents(String raw) {
         if (raw == null) {
-            throw new IllegalArgumentException("Null amount"); // πειρπωση που δεν υπαρχει καποιο ποσο στο αρχειο
+            throw new IllegalArgumentException("Null amount");
         }
 
-        String s = raw.trim(); // το τριμμαρουμε για να μην υπαρχουν κενα
+        // Handles PDF examples like "- 12, 40" while keeping strict comma + 2-digit checks
+        String s = raw.trim().replaceAll("\\s+", "");
         boolean negative = false;
         if (s.startsWith("-")) {
             negative = true;
-            s = s.substring(1); // περιπτωση που το ποσο ειναι αρνητικο
+            s = s.substring(1);
         }
 
         int commaIndex = s.indexOf(',');
         if (commaIndex <= 0 || s.indexOf(',', commaIndex + 1) != -1) {
-            throw new IllegalArgumentException("Illegal amount representation " + raw);
+            throw new IllegalArgumentException("μη έγκυρο ποσό: " + raw);
         }
 
         String eurosPart = s.substring(0, commaIndex);
         String centsPart = s.substring(commaIndex + 1);
 
         if (centsPart.length() != 2 || !isAllDigits(eurosPart) || !isAllDigits(centsPart)) {
-            throw new IllegalArgumentException("Illegal amount representation: " + raw);
+            throw new IllegalArgumentException("μη έγκυρο ποσό: " + raw);
         }
-        // Πραξεις για να γινουν τα ευρο, λεπτα
+
         long euros = Long.parseLong(eurosPart);
         long cents = Long.parseLong(centsPart);
         long totalCents = euros * 100L + cents;
@@ -32,13 +32,16 @@ public final class MoneyUtils {
     }
 
     private static boolean isAllDigits(String text) {
+        if (text.isEmpty()) {
+            return false;
+        }
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             if (c < '0' || c > '9') {
                 return false;
             }
         }
-        return !text.isEmpty();
+        return true;
     }
 
     public static String formatCents(long amountCents) {

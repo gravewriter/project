@@ -1,19 +1,19 @@
 import java.io.File;
 import java.io.FileNotFoundException;
-import java.lang.reflect.Array;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Scanner;
+import java.util.Set;
 
-// Κλαση που ασχολειται αποκλειστικα με το διαβασμα των αρχειων
 public class CsvReader {
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    public static List<Flat> readFlats(File file, List<String> errors) throws FileNotFoundException {
-        List<Flat> flats = new ArrayList<>(); // Φτιαχνουμε μια λιστα απο τα flats που θα διαβασουμε στο αρχειο flats.csv
+    public static List<Flat> readFlats(File file, String relativeName, List<String> errors) throws FileNotFoundException {
+        List<Flat> flats = new ArrayList<>();
         int lineNum = 0;
 
         try (Scanner scanner = new Scanner(file, "UTF-8")) {
@@ -21,13 +21,13 @@ public class CsvReader {
                 lineNum++;
                 String line = scanner.nextLine().trim();
 
-                if (line.isEmpty() || line.startsWith("#")) { // Περιπτωση που υπαρχει σχολιο
+                if (line.isEmpty() || line.startsWith("#")) {
                     continue;
                 }
 
                 String[] parts = line.split(";", -1);
                 if (parts.length != 7) {
-                    errors.add("flats.csv:" + lineNum + ": 7 fields required");
+                    errors.add(relativeName + ":" + lineNum + ": αναμένονται 7 πεδία");
                     continue;
                 }
 
@@ -42,15 +42,16 @@ public class CsvReader {
 
                     flats.add(new Flat(code, floor, owner, tenant, general, elevator, heating));
                 } catch (Exception e) {
-                    errors.add("flats.csv:" + lineNum + ": data structure error");
+                    errors.add(relativeName + ":" + lineNum + ": σφάλμα μορφής δεδομένων");
                 }
             }
         }
         return flats;
     }
 
-    public static List<Expense> readExpenses(File file, String relativeName, List<String> errors) throws FileNotFoundException {
-        List<Expense> expenses = new ArrayList<>(); //Φτειαχνουμε μια λιστα απο ολα τα εξοδα που θα διαβασουμε στο αρχειο expenses.csv
+    public static List<Expense> readExpenses(File file, String relativeName, Set<String> validFlatIds, List<String> errors)
+            throws FileNotFoundException {
+        List<Expense> expenses = new ArrayList<>();
         int lineNum = 0;
 
         try (Scanner scanner = new Scanner(file, "UTF-8")) {
@@ -72,7 +73,16 @@ public class CsvReader {
                     LocalDate date = LocalDate.parse(parts[0].trim(), DATE_FMT);
                     String description = parts[1].trim();
                     long amountCents = MoneyUtils.parseToCents(parts[2].trim());
-                    AllocationStrategy strategy = AllocationStrategyFactory.fromString(parts[3].trim());
+
+                    String rawKey = parts[3].trim();
+                    AllocationStrategy strategy = AllocationStrategyFactory.fromString(rawKey);
+                    if (strategy instanceof FlatStrategy) {
+                        String targetId = rawKey.substring("ΔΙΑΜΕΡΙΣΜΑ:".length()).trim();
+                        if (!validFlatIds.contains(targetId)) {
+                            errors.add(relativeName + ":" + lineNum + ": άγνωστο διαμέρισμα " + targetId);
+                            continue;
+                        }
+                    }
 
                     String rawPayer = parts[4].trim();
                     Payer payer;
@@ -87,7 +97,6 @@ public class CsvReader {
 
                     expenses.add(new Expense(date, description, amountCents, payer, strategy));
                 } catch (IllegalArgumentException e) {
-                    // Πιάνει τα μηνύματα λάθους από MoneyUtils και AllocationStrategyFactory
                     errors.add(relativeName + ":" + lineNum + ": " + e.getMessage());
                 } catch (Exception e) {
                     errors.add(relativeName + ":" + lineNum + ": σφάλμα μορφής δεδομένων");
@@ -96,30 +105,31 @@ public class CsvReader {
         }
         return expenses;
     }
-//Νεα μεθοδο για αναγνωση ολων των αρχειων ταξινομημενα απο τα εξοδα/
-    public static List<Expense> readAllExpenses(File expensesDir, String relativeName, List<String> errors){
-        List<Expense> allExpenses= new ArrayList<>();
-        File[] files=expensesDir.listFiles();
-        if(files==null){
-            errors.add(relativeName + ": Σφαλμα, αδυναμια αναγνωσης αρχειου." );
-            return  allExpenses;
+
+    public static List<Expense> readAllExpenses(File expensesDir, String relativeName, Set<String> validFlatIds, List<String> errors) {
+        List<Expense> allExpenses = new ArrayList<>();
+        File[] files = expensesDir.listFiles();
+        if (files == null) {
+            errors.add(relativeName + ": αδυναμία ανάγνωσης φακέλου εξόδων");
+            return allExpenses;
         }
-        Arrays.sort(files);
-        for(File file : files) {
-            if (file.isFile() && file.getName().endsWith(".csv")) {
+        Arrays.sort(files, Comparator.comparing(File::getName));
+        for (File file : files) {
+            if (file.isFile() && file.getName().toLowerCase().endsWith(".csv")) {
                 String relPath = relativeName + "/" + file.getName();
                 try {
-                    allExpenses.addAll(readExpenses(file, relPath, errors));
+                    allExpenses.addAll(readExpenses(file, relPath, validFlatIds, errors));
                 } catch (FileNotFoundException e) {
-                    errors.add(relPath + ": το αρχείο δεν βρεθηκε.");
+                    errors.add(relPath + ": το αρχείο δεν βρέθηκε");
                 }
             }
         }
         return allExpenses;
     }
 
-    public static List<Payment> readPayments(File file, String relativeName, List<String> errors) throws FileNotFoundException {
-        List<Payment> payments = new ArrayList<>();  // φτιαχνουμε μια λιστα με ολες τις πληρωμες που θα διαβασουμε απο το αρχειο payments.csv
+    public static List<Payment> readPayments(File file, String relativeName, Set<String> validFlatIds, List<String> errors)
+            throws FileNotFoundException {
+        List<Payment> payments = new ArrayList<>();
         int lineNum = 0;
 
         try (Scanner scanner = new Scanner(file, "UTF-8")) {
@@ -133,22 +143,29 @@ public class CsvReader {
 
                 String[] parts = line.split(";", -1);
                 if (parts.length != 3) {
-                    errors.add(relativeName + ":" + lineNum + ": 3 fields required");
+                    errors.add(relativeName + ":" + lineNum + ": αναμένονται 3 πεδία");
                     continue;
                 }
 
                 try {
                     LocalDate date = LocalDate.parse(parts[0].trim(), DATE_FMT);
                     String flatId = parts[1].trim();
+                    if (!validFlatIds.contains(flatId)) {
+                        errors.add(relativeName + ":" + lineNum + ": άγνωστο διαμέρισμα " + flatId);
+                        continue;
+                    }
+
                     long amountCents = MoneyUtils.parseToCents(parts[2].trim());
-                    if(amountCents<=0){
+                    if (amountCents <= 0) {
                         errors.add(relativeName + ":" + lineNum + ": το ποσό πληρωμής πρέπει να είναι θετικό");
                         continue;
                     }
 
                     payments.add(new Payment(date, flatId, amountCents));
+                } catch (IllegalArgumentException e) {
+                    errors.add(relativeName + ":" + lineNum + ": " + e.getMessage());
                 } catch (Exception e) {
-                    errors.add(relativeName + ":" + lineNum + ": data structure error");
+                    errors.add(relativeName + ":" + lineNum + ": σφάλμα μορφής δεδομένων");
                 }
             }
         }
